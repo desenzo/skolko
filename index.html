@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Сколько роликов до 10 000</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* Layout: одна колонка, как экран Telegram; сверху ввод, ниже результат-«чек». Цвета берём из темы Telegram, свои — запасные. */
+:root {
+  --bg: var(--tg-theme-bg-color, #ffffff);
+  --fg: var(--tg-theme-text-color, #16191d);
+  --muted: var(--tg-theme-hint-color, #7d8590);
+  --card: var(--tg-theme-secondary-bg-color, #f1f3f6);
+  --accent: var(--tg-theme-button-color, #2f7cf6);
+  --accent-fg: var(--tg-theme-button-text-color, #ffffff);
+  --good: #1f9d55;
+  --warn: #c98a00;
+  --bad: #d64545;
+  --line: color-mix(in srgb, var(--muted) 28%, transparent);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--tg-theme-bg-color, #17191d);
+    --fg: var(--tg-theme-text-color, #eef1f5);
+    --muted: var(--tg-theme-hint-color, #8b939e);
+    --card: var(--tg-theme-secondary-bg-color, #22262c);
+    --accent: var(--tg-theme-button-color, #4b8ff8);
+    --good: #3cc47a; --warn: #e3a92b; --bad: #ef6b6b;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--fg); font: 16px/1.45 var(--font);
+  padding-block: calc(env(safe-area-inset-top, 0px) + 18px) calc(env(safe-area-inset-bottom, 0px) + 28px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-text-size-adjust: 100%;
+}
+main { max-width: 460px; margin: 0 auto; display: grid; gap: 18px; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+.lead { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+.card { background: var(--card); border-radius: 16px; padding: 16px; display: grid; gap: 14px; }
+.field { display: grid; gap: 6px; }
+.field label { font-size: 14px; font-weight: 600; }
+.field small { color: var(--muted); font-size: 13px; }
+input[type=number] {
+  width: 100%; font: 600 20px/1.2 var(--font); font-variant-numeric: tabular-nums;
+  padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--fg); -moz-appearance: textfield;
+}
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row2 > * { min-width: 0; }
+.row2 .field { grid-template-rows: 1fr auto; }
+.row2 .field label { align-self: end; }
+.pace { display: grid; gap: 8px; }
+.pace-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.pace-head b { font-variant-numeric: tabular-nums; font-size: 18px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.goals { display: flex; gap: 8px; flex-wrap: wrap; }
+.goals button {
+  flex: 1 1 0; min-width: 80px; font: 600 15px var(--font); padding: 9px 10px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer;
+}
+.goals button[aria-pressed=true] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+
+.result { display: grid; gap: 14px; }
+.big { display: grid; gap: 2px; }
+.big .num { font-size: 44px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.big .cap { color: var(--muted); font-size: 15px; }
+.when { font-size: 18px; font-weight: 600; }
+.rate { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chip { font: 700 13px var(--font); padding: 4px 10px; border-radius: 999px; color: #fff; }
+.chip.bad { background: var(--bad); } .chip.warn { background: var(--warn); } .chip.good { background: var(--good); }
+.meter { position: relative; height: 10px; border-radius: 99px; background: linear-gradient(90deg, var(--bad) 0 22%, var(--warn) 22% 50%, var(--good) 50% 100%); opacity: .9; }
+.meter i { position: absolute; top: -4px; width: 4px; height: 18px; border-radius: 2px; background: var(--fg); transform: translateX(-50%); transition: left .3s; }
+.scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.advice { margin: 0; font-size: 15px; }
+.alt { border-top: 1px solid var(--line); padding-top: 12px; font-size: 15px; }
+.alt b { font-variant-numeric: tabular-nums; }
+.cta {
+  display: block; text-align: center; text-decoration: none; font: 700 16px var(--font);
+  padding: 14px; border-radius: 14px; background: var(--accent); color: var(--accent-fg); border: 0; width: 100%; cursor: pointer;
+}
+.note { color: var(--muted); font-size: 12.5px; margin: 0; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+.more { border-top: 1px solid var(--line); padding-top: 12px; }
+.more[open] { display: grid; gap: 12px; }
+.more summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: " ▾"; }
+.more[open] summary::after { content: " ▴"; }
+.estimate { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 12px; padding: 10px 12px; font-size: 15px; margin: 0; }
+input::placeholder { color: var(--muted); font-weight: 500; font-size: 17px; }
+@media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Сколько роликов тебе осталось снять</h1>
+    <p class="lead">Впиши, сколько у тебя подписчиков, и выбери темп. Для точного срока открой свою статистику ниже.</p>
+  </header>
+
+  <section class="card" aria-label="Твои цифры">
+    <div class="field">
+      <label for="followers">Подписчиков сейчас</label>
+      <input id="followers" type="number" inputmode="numeric" min="0" value="1500">
+    </div>
+    <div class="pace">
+      <div class="pace-head"><label for="pace">Буду выкладывать в неделю</label><b id="paceOut">7</b></div>
+      <input id="pace" type="range" min="1" max="28" step="1" value="7">
+    </div>
+    <div class="field">
+      <label>Цель</label>
+      <div class="goals" id="goals">
+        <button type="button" data-goal="1000" aria-pressed="false">1 000</button>
+        <button type="button" data-goal="10000" aria-pressed="true">10 000</button>
+        <button type="button" data-goal="100000" aria-pressed="false">100 000</button>
+      </div>
+    </div>
+    <details class="more" id="more">
+      <summary>Точнее по своей статистике</summary>
+      <p class="hint">Возьми цифры за последние 30 дней: Профиль → Профессиональная панель. Можно заполнить не всё.</p>
+      <div class="row2">
+        <div class="field">
+          <label for="views">Просмотров за 30 дней</label>
+          <input id="views" type="number" inputmode="numeric" min="0" placeholder="—">
+        </div>
+        <div class="field">
+          <label for="posted">Роликов за эти 30 дней</label>
+          <input id="posted" type="number" inputmode="numeric" min="1" placeholder="—">
+        </div>
+      </div>
+      <div class="field">
+        <label for="newf">Новых подписчиков за 30 дней</label>
+        <input id="newf" type="number" inputmode="numeric" min="0" placeholder="—">
+      </div>
+    </details>
+  </section>
+
+  <section class="card result" aria-live="polite">
+    <div class="big">
+      <span class="cap" id="capTop">Осталось снять примерно</span>
+      <span class="num" id="reels">—</span>
+      <span class="when" id="when"></span>
+    </div>
+
+    <p class="estimate" id="estimate" hidden></p>
+
+    <div class="field" id="rateBox">
+      <div class="rate"><span>Твоя цифра: <b id="rate">—</b> подписчика с 1000 просмотров</span><span class="chip" id="chip"></span></div>
+      <div class="meter" aria-hidden="true"><i id="mark" style="left:0%"></i></div>
+      <div class="scale"><span>0</span><span>1</span><span>3</span><span>6+</span></div>
+    </div>
+
+    <p class="advice" id="advice"></p>
+    <div class="alt" id="alt"></div>
+
+    <a class="cta" id="cta" href="https://t.me/desenzo_ai" target="_blank" rel="noopener">Как поднять свою цифру — в моём канале</a>
+    <p class="note">Оценка по моему разбору: больше 20 000 роликов и почти 1 400 блогеров. Просмотры растут вместе с аккаунтом медленнее подписчиков: ×10 подписчиков ≈ ×4 просмотра. Это ориентир, а не обещание: один залёт может сократить срок в разы.</p>
+  </section>
+</main>
+
+<script>
+const NORM = 3.6;            // медиана по выборке
+const GROWTH = 0.6;          // просмотры ~ подписчики^0.6
+const MAX_DAYS = 365 * 10;
+const $ = id => document.getElementById(id);
+let goal = 10000;
+
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+
+const fmt = n => Math.round(n).toLocaleString('ru-RU');
+const months = ['январю','февралю','марту','апрелю','маю','июню','июлю','августу','сентябрю','октябрю','ноябрю','декабрю'];
+function plural(n, one, few, many) {
+  const a = Math.abs(n) % 100, b = a % 10;
+  if (a > 10 && a < 20) return many; if (b > 1 && b < 5) return few; if (b === 1) return one; return many;
+}
+
+// Сколько дней и роликов до цели при данной цифре подписок.
+function simulate(f0, viewsPerReel, rate, perDay, target) {
+  if (f0 >= target) return { days: 0, reels: 0 };
+  if (rate <= 0 || viewsPerReel <= 0) return null;
+  // считаем по роликам: каждый ролик приносит подписчиков, темп влияет только на дату
+  const base = Math.max(f0, 1);
+  let f = base;
+  const maxReels = Math.ceil(MAX_DAYS * perDay);
+  for (let n = 1; n <= maxReels; n++) {
+    f += viewsPerReel * Math.pow(f / base, GROWTH) * rate / 1000;
+    if (f >= target) return { reels: n, days: Math.max(1, Math.ceil(n / perDay)) };
+  }
+  return null;
+}
+function whenText(days) {
+  const d = new Date(); d.setDate(d.getDate() + days);
+  const y = d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear();
+  if (days < 45) return `за ${days} ${plural(days,'день','дня','дней')}`;
+  return `к ${months[d.getMonth()]}${y}`;
+}
+
+function calc() {
+  const num = id => { const v = $(id).value.trim(); return v === '' ? null : Math.max(0, +v || 0); };
+  const f0 = num('followers') || 0;
+  const views = num('views'), posted = num('posted'), newf = num('newf');
+  const perWeek = +$('pace').value; $('paceOut').textContent = perWeek;
+  const perDay = perWeek / 7;
+  const ownViews = views !== null && views > 0 && posted !== null && posted > 0;
+  const known = newf !== null && views !== null && views > 0;
+  // типичные просмотры одного ролика при таком числе подписчиков (медиана по выборке)
+  const fb = Math.max(f0, 50);
+  const typical = 53 * Math.pow(fb, 0.66);      // средние просмотры с залётами у блогеров такого размера
+  const plain = 12.2 * Math.pow(fb, GROWTH);    // обычный ролик без залёта (медиана)
+  const vpr = ownViews ? views / posted : typical;
+  const rate = known ? newf / (views / 1000) : NORM;
+  const est = $('estimate');
+  if (ownViews && known) est.hidden = true;
+  else {
+    est.hidden = false;
+    est.innerHTML = ownViews
+      ? `Просмотры твои, а подписки — как у среднего блогера: <b>3,6</b> с 1000 просмотров. Впиши новых подписчиков — узнаешь свой честный срок.`
+      : `Расчёт для среднего блогера с таким числом подписчиков: в среднем <b>${fmt(typical)}</b> просмотров на ролик (с залётами) и <b>3,6</b> подписчика с 1000 просмотров. Открой «Точнее» — узнаешь свой срок.`;
+  }
+  $('rateBox').hidden = !known;
+
+  // цифра и шкала
+  $('rate').textContent = views > 0 ? rate.toLocaleString('ru-RU', { maximumFractionDigits: rate < 1 ? 2 : 1 }) : '—';
+  $('mark').style.left = Math.min(100, rate / 6 * 100) + '%';
+  const chip = $('chip');
+  if (rate < 1) { chip.className = 'chip bad'; chip.textContent = 'ниже нормы'; }
+  else if (rate < 3) { chip.className = 'chip warn'; chip.textContent = 'почти норма'; }
+  else { chip.className = 'chip good'; chip.textContent = 'норма'; }
+
+  const goalTxt = fmt(goal);
+  const r = simulate(f0, vpr, rate, perDay, goal);
+  if (f0 >= goal) {
+    $('capTop').textContent = 'Цель уже взята';
+    $('reels').textContent = '0';
+    $('when').textContent = `У тебя больше ${goalTxt}. Выбери цель побольше.`;
+  } else if (r) {
+    $('capTop').textContent = `До ${goalTxt} осталось снять примерно`;
+    $('reels').textContent = fmt(r.reels) + ' ' + plural(r.reels, 'ролик', 'ролика', 'роликов');
+    $('when').textContent = `${goalTxt} ${whenText(r.days)} при ${perWeek} в неделю`;
+  } else {
+    $('capTop').textContent = `До ${goalTxt} при таких цифрах`;
+    $('reels').textContent = 'не дойти';
+    $('when').textContent = rate <= 0 ? 'За месяц ни одной подписки — объём тут не спасёт.' : 'Даже за 10 лет не получится.';
+  }
+
+  // совет и сравнение с нормой
+  let advice;
+  if (rate < 1) advice = 'Больше роликов почти не помогут. Сначала сделай так, чтобы после ролика хотелось зайти в профиль: понятная шапка, закрепы, повод подписаться.';
+  else if (rate < 3) advice = 'Уже неплохо. Подтяни профиль и дай повод подписаться — и срок заметно сократится.';
+  else advice = 'Цифра в норме. Теперь решает объём и залёты: держи темп и повторяй то, что выстрелило.';
+  $('advice').textContent = known ? advice : 'У половины блогеров эта цифра от 1 до 12. Если у тебя меньше одного, срок будет в разы больше — проверь.';
+
+  const alt = $('alt');
+  const lines = [];
+  if (known && f0 < goal && rate < NORM && vpr > 0) {
+    const r2 = simulate(f0, vpr, NORM, perDay, goal);
+    lines.push(r2
+      ? `Если поднять цифру до нормы (${NORM.toLocaleString('ru-RU')}): <b>${fmt(r2.reels)} ${plural(r2.reels,'ролик','ролика','роликов')}</b>, ${goalTxt} ${whenText(r2.days)}.`
+      : 'Даже с нормальной цифрой нужен рост просмотров: попробуй другие темы и хуки.');
+  }
+  if (f0 < goal) {
+    if (!ownViews) {
+      const r0 = simulate(f0, plain, rate, perDay, goal);
+      lines.push(r0
+        ? `Если не будет ни одного залёта (обычно ~${fmt(plain)} просмотров): <b>${fmt(r0.reels)} ${plural(r0.reels,'ролик','ролика','роликов')}</b>, ${goalTxt} ${whenText(r0.days)}.`
+        : `Без единого залёта до ${goalTxt} не дойти даже за 10 лет.`);
+    } else {
+      const hitV = 53 * Math.pow(fb, 0.66);
+      if (hitV > vpr * 1.2) {
+        const r3 = simulate(f0, hitV, Math.max(rate, NORM), perDay, goal);
+        if (r3) lines.push(`С залётами, как у тех, кто вырос, и нормальной цифрой: <b>${fmt(r3.reels)} ${plural(r3.reels,'ролик','ролика','роликов')}</b>, ${goalTxt} ${whenText(r3.days)}.`);
+      }
+    }
+    lines.push(`Темп меняет срок, а не число роликов: выкладывай чаще — придёшь раньше.`);
+  }
+  alt.hidden = lines.length === 0;
+  alt.innerHTML = lines.join('<br><br>');
+}
+
+$('goals').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  goal = +b.dataset.goal;
+  for (const x of $('goals').children) x.setAttribute('aria-pressed', String(x === b));
+  if (tg && tg.HapticFeedback) try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
+  calc();
+});
+for (const id of ['followers','views','newf','posted','pace']) $(id).addEventListener('input', calc);
+$('cta').addEventListener('click', e => {
+  if (tg && tg.openTelegramLink) { e.preventDefault(); try { tg.openTelegramLink('https://t.me/desenzo_ai'); } catch (err) { location.href = 'https://t.me/desenzo_ai'; } }
+});
+calc();
+</script>
+</body>
+</html>

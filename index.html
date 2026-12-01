@@ -217,7 +217,7 @@ function calc() {
   // типичные просмотры одного ролика при таком числе подписчиков (медиана по выборке)
   const fb = Math.max(f0, 50);
   const typical = 53 * Math.pow(fb, 0.66);      // средние просмотры с залётами у блогеров такого размера
-  const plain = 12.2 * Math.pow(fb, GROWTH);    // обычный ролик без залёта (медиана)
+  const plain = 12.2 * Math.pow(fb, 0.61);    // обычный ролик без залёта (медиана)
   const vpr = ownViews ? views / posted : typical;
   const rate = known ? newf / (views / 1000) : NORM;
   const est = $('estimate');

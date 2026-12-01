@@ -190,11 +190,11 @@ function simulate(f0, viewsPerReel, rate, perDay, target) {
   if (f0 >= target) return { days: 0, reels: 0 };
   if (rate <= 0 || viewsPerReel <= 0) return null;
   // считаем по роликам: каждый ролик приносит подписчиков, темп влияет только на дату
-  const base = Math.max(f0, 1);
-  let f = base;
+  const base = Math.max(f0, 50);   // меньше 50 подписчиков считаем как 50, иначе рост «взрывается»
+  let f = f0;
   const maxReels = Math.ceil(MAX_DAYS * perDay);
   for (let n = 1; n <= maxReels; n++) {
-    f += viewsPerReel * Math.pow(f / base, GROWTH) * rate / 1000;
+    f += viewsPerReel * Math.pow(Math.max(f, 50) / base, GROWTH) * rate / 1000;
     if (f >= target) return { reels: n, days: Math.max(1, Math.ceil(n / perDay)) };
   }
   return null;

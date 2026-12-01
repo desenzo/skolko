@@ -192,7 +192,7 @@ function simulate(f0, viewsPerReel, rate, perDay, target) {
   // считаем по роликам: каждый ролик приносит подписчиков, темп влияет только на дату
   const base = Math.max(f0, 50);   // меньше 50 подписчиков считаем как 50, иначе рост «взрывается»
   let f = f0;
-  const maxReels = Math.ceil(MAX_DAYS * perDay);
+  const maxReels = 200000;   // число роликов не зависит от темпа, поэтому предел по роликам, а не по дням
   for (let n = 1; n <= maxReels; n++) {
     f += viewsPerReel * Math.pow(Math.max(f, 50) / base, GROWTH) * rate / 1000;
     if (f >= target) return { reels: n, days: Math.max(1, Math.ceil(n / perDay)) };
@@ -200,6 +200,7 @@ function simulate(f0, viewsPerReel, rate, perDay, target) {
   return null;
 }
 function whenText(days) {
+  if (days > MAX_DAYS) { const y = Math.round(days / 365); return `только через ${y} ${plural(y,'год','года','лет')}`; }
   const d = new Date(); d.setDate(d.getDate() + days);
   const y = d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear();
   if (days < 45) return `за ${days} ${plural(days,'день','дня','дней')}`;
@@ -251,7 +252,7 @@ function calc() {
   } else {
     $('capTop').textContent = `До ${goalTxt} при таких цифрах`;
     $('reels').textContent = 'не дойти';
-    $('when').textContent = rate <= 0 ? 'За месяц ни одной подписки — объём тут не спасёт.' : 'Даже за 10 лет не получится.';
+    $('when').textContent = rate <= 0 ? 'За месяц ни одной подписки — объём тут не спасёт.' : 'Даже за 200 000 роликов не получится.';
   }
 
   // совет и сравнение с нормой

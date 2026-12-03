@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-app="skolko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -303,6 +303,43 @@ $('cta').addEventListener('click', e => {
   if (tg && tg.openTelegramLink) { e.preventDefault(); try { tg.openTelegramLink('https://t.me/desenzo_ai'); } catch (err) { location.href = 'https://t.me/desenzo_ai'; } }
 });
 calc();
+</script>
+<!-- Доступ только для подписчиков @desenzo_ai: сервер бота проверяет подписку по initData Telegram. -->
+<style>#subGate[hidden]{display:none!important}</style>
+<div id="subGate" hidden style="position:fixed;inset:0;z-index:999;background:var(--bg);color:var(--fg);display:flex;align-items:center;justify-content:center;padding:24px;font-family:var(--font, -apple-system, sans-serif)">
+  <div style="max-width:360px;text-align:center">
+    <div style="font-size:48px;line-height:1">🔒</div>
+    <h2 style="margin:12px 0 8px;font-size:22px">Доступ для подписчиков канала</h2>
+    <p style="margin:0 0 20px;color:var(--muted);font-size:15px;line-height:1.4">Инструмент бесплатный. Подпишись на @desenzo_ai, вернись сюда и нажми «Я подписался».</p>
+    <button id="subGo" style="display:block;width:100%;padding:14px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-fg, #fff);font-size:16px;font-weight:600;margin-bottom:10px">📢 Подписаться на @desenzo_ai</button>
+    <button id="subCheck" style="display:block;width:100%;padding:14px;border:0;border-radius:12px;background:var(--card);color:var(--fg);font-size:16px;font-weight:600">✅ Я подписался</button>
+    <p id="subMsg" style="min-height:20px;margin:12px 0 0;color:var(--bad, #d64545);font-size:14px"></p>
+  </div>
+</div>
+<script>
+(function () {
+  const API = 'https://desenzo-bot.desenzo.workers.dev/api/check';
+  const APP = document.documentElement.dataset.app || 'app';
+  const W = window.Telegram && window.Telegram.WebApp;
+  const gate = document.getElementById('subGate'), msg = document.getElementById('subMsg');
+  if (!W || !W.initData) return; // открыто не в Telegram — не проверяем
+  async function check(manual) {
+    try {
+      const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: W.initData, app: APP }) });
+      const d = await r.json();
+      if (!d.ok) { gate.hidden = true; return; } // сервер не смог проверить — не запираем
+      gate.hidden = d.subscribed;
+      if (!d.subscribed && manual) msg.textContent = 'Пока не вижу подписки. Подпишись и нажми ещё раз.';
+      if (d.subscribed) msg.textContent = '';
+    } catch (e) { gate.hidden = true; }
+  }
+  document.getElementById('subGo').onclick = () => W.openTelegramLink('https://t.me/desenzo_ai');
+  document.getElementById('subCheck').onclick = () => { msg.textContent = 'Проверяю…'; msg.style.color = 'var(--muted)'; check(true).then(() => { msg.style.color = ''; }); };
+  if (W.onEvent) W.onEvent('activated', () => { if (!gate.hidden) check(false); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !gate.hidden) check(false); });
+  gate.hidden = false;
+  check(false);
+})();
 </script>
 </body>
 </html>
